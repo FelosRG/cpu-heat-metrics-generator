@@ -22,14 +22,20 @@ class CPU:
         self.thermal_resistance_fan_off = 3
         self.cpu_temperature_sensor_noise =  0.3   # Noise level of the temperature measurments
         self.min_task_cpu_load_percent = 0.05      # Minimum CPU load for a task (0–1)
+        
+        # Random CPU load variations
+        self.cpu_load_percentage_variation = None          # Maximum random variation applied to CPU load
+        self.cpu_load_variation_duration_seconds = 0.0     # Duration of the ongoing random CPU load variation
+        self.elapsed_seconds_since_variation_start = 0.0   # Time elapsed since the variation started
 
+        
         # Current task variables
         self.task_target_cpu_load = None
         self.task_start_time = None
         self.task_duration_seconds = 0
         self.no_task_probability = 0.08            # Probability of not getting any task
-        self.min_task_durantion_seconds = 60*60
-        self.max_task_duration_seconds  = 60*60*12
+        self.min_task_durantion_seconds = 5
+        self.max_task_duration_seconds  = 60*60*1
 
         # Fan variables
         self.fan_speed_level = 1.0 # Number between 0 and 1 (0% - 100%)
@@ -45,6 +51,11 @@ class CPU:
         # Simulation metrics
         self.step_count = 0
         self.task_count = 0
+
+        # Throttling settings / state
+        self.cpu_throttling_temperature = 95
+        self.cpu_is_throttling = False
+        self.cpu_has_throttled = False
         
         # Inicialization of some variables
         self.cpu_temperature_C = self.ambient_temperature_C
@@ -54,6 +65,7 @@ class CPU:
         """
         Generate and assign a new task to the CPU
         """
+        self.elapsed_seconds_since_task_start = 0
         self.task_target_cpu_load = self.min_task_cpu_load_percent + ((1.0-self.min_task_cpu_load_percent)*random.random())
         self.task_target_cpu_load = min(1.0, self.task_target_cpu_load)
         self.task_duration_seconds = round(self.min_task_durantion_seconds  + random.random()*self.max_task_duration_seconds)      
@@ -64,7 +76,32 @@ class CPU:
         """
         Update the CPU utilization percentage toward the target CPU load.
         """
-        self.cpu_utilization_percent = self.task_target_cpu_load
+
+        #  Generate new random cpu load variation if needed
+        if self.elapsed_seconds_since_variation_start >= self.cpu_load_variation_duration_seconds:
+            self.elapsed_seconds_since_variation_start = 0.0
+            self.cpu_load_percentage_variation =  0.6 * (random.random()*2 - 1)
+            self.cpu_load_variation_duration_seconds = random.random()*5.0
+
+        self.elapsed_seconds_since_variation_start += self.dt
+        current_cpu_load_target = min(1.0, self.task_target_cpu_load + self.cpu_load_percentage_variation)
+
+        # Check if the CPU needs to be throttled
+        if self.cpu_temperature_C >= self.cpu_throttling_temperature:
+            self.cpu_utilization_percent -= 0.001
+            self.cpu_utilization_percent = max(self.min_task_cpu_load_percent, self.cpu_utilization_percent)
+            self.cpu_is_throttling = True
+            self.cpu_has_throttled = True
+        
+        # If not adjust gradually the cpu utlization percent to the mean_cpu_load of the current task
+        else:
+            self.cpu_is_throttling = False
+            if self.cpu_utilization_percent <= current_cpu_load_target:
+                self.cpu_utilization_percent += 0.01
+                self.cpu_utilization_percent = min(1.0, self.cpu_utilization_percent)
+            else:
+                self.cpu_utilization_percent -= 0.01
+                self.cpu_utilization_percent  = max(0.0, self.cpu_utilization_percent)
         return
     
     def update_cpu_power_draw(self) -> float:
@@ -94,7 +131,6 @@ class CPU:
         # Update state counters
         self.elapsed_seconds_since_task_start += self.dt
         self.step_count += 1
-
         return
     
     def get_telemetry(self) -> dict:
