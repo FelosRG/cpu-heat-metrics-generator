@@ -1,0 +1,5 @@
+# Python virtual environment
+venv/
+test.ipynb
+.ipynb_checkpoints/
+.DS_Store
