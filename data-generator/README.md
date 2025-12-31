@@ -38,3 +38,22 @@ THROTTLE_PER_CPU_SIMULATION_LOOP_SECONDS = 0  # Delay per CPU simulation loop
 FAST_API_PORT = 53241
 ```
 
+### Mosquitto setup 
+
+Once the Mosquitto container is running set up a user and password with these commands
+```
+docker compose exec mosquitto sh
+mosquitto_passwd -c /mosquitto/config/passwords myuser
+# enter password, then:
+exit
+```
+
+and add the user and password as environmental variables in .env file
+
+```
+MOSQUITTO_USER = 
+MOSQUITTO_PASSWORD =
+```
+
+Check if everything okey by running data-generator/mosquitto/mosquitto_test.py
+
