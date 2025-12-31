@@ -2,9 +2,6 @@ import time
 import math
 import datetime 
 import random
-import threading
-import collections
-import statistics
 
 def sample_next_timestamp(start_timestamp: float, p_per_day: float) -> datetime:
     """
@@ -25,30 +22,29 @@ def sample_next_timestamp(start_timestamp: float, p_per_day: float) -> datetime:
 
 class CPU:
 
-    def __init__(self, dt:float|None=None):
+    def __init__(self, cpu_config:dict,  dt:float|None=None):
         
-        self.cpu_id = None
-    
+        self.cpu_id = int(cpu_config['cpu_id'])
+
         # Time variables
         self.dt = dt
         self.current_timestamp = 0
         self.last_step_timestamp = time.time()
 
         # Internal physical variables
-        self.idle_power_watts  = 15
-        self.max_power_watts = 110
-        self.thermal_capacitance = 200
-        self.thermal_resistance_fan_on = 0.5
-        self.thermal_resistance_fan_off = 3
-        self.cpu_temperature_sensor_noise =  0.3   # Noise level of the temperature measurments
-        self.min_task_cpu_load_percent = 0.05      # Minimum CPU load for a task (0–1)
+        self.idle_power_watts  = float(cpu_config['idle_power_watts'])
+        self.max_power_watts = float(cpu_config['max_power_watts'])
+        self.thermal_capacitance = float(cpu_config['thermal_capacitance'])
+        self.thermal_resistance_fan_on = float(cpu_config['thermal_resistance_fan_on'])
+        self.thermal_resistance_fan_off = float(cpu_config['thermal_resistance_fan_off'])
+        self.cpu_temperature_sensor_noise = float(cpu_config['cpu_temperature_sensor_noise']) # Noise level of the temperature measurments
+        self.min_task_cpu_load_percent = float(cpu_config['min_task_cpu_load_percent']) # Minimum CPU load for a task (0–1)
         
-        # Random CPU load variations
+        # Random CPU load variations 
         self.cpu_load_percentage_variation = None          # Maximum random variation applied to CPU load
         self.cpu_load_variation_duration_seconds = 0.0     # Duration of the ongoing random CPU load variation
         self.elapsed_seconds_since_variation_start = 0.0   # Time elapsed since the variation started
 
-        
         # Current task variables
         self.task_target_cpu_load = None
         self.elapsed_seconds_since_task_start = 0.0

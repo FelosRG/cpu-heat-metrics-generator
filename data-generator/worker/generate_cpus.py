@@ -35,8 +35,9 @@ if __name__ == "__main__":
         r.hset(
             name=f"cpu:{cpu_id}",
             mapping={
-                "idle_power_watss": round(random.uniform(*RANGE_IDLE_POWER_WATTS),3),
-                "max_power_watss": round(random.uniform(*RANGE_MAX_POWER_WATTS),3),
+                "cpu_id": cpu_id,
+                "idle_power_watts": round(random.uniform(*RANGE_IDLE_POWER_WATTS),3),
+                "max_power_watts": round(random.uniform(*RANGE_MAX_POWER_WATTS),3),
                 "thermal_capacitance": round(random.uniform(*RANGE_THERMAL_CAPACITANCE),3),
                 "thermal_resistance_fan_off": round(random.uniform(*RANGE_THERMAL_RESISTANCE_FAN_OFF),3),
                 "thermal_resistance_fan_on": round(random.uniform(*RANGE_THERMAL_RESISTANCE_FAN_ON),3),
