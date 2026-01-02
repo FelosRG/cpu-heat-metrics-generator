@@ -71,7 +71,7 @@ avg_publish = RunningAvg()
 
 # Start the main simulation loop
 cycle_counter = 0
-REPORT_EVERY  = 10_000 # cycles
+REPORT_EVERY  = 50 # cycles
 
 while True:
 
@@ -109,6 +109,7 @@ while True:
         r.set("telemetry:avg_ms_publish_to_mosquitto", avg_ms_push_to_mosquitto)
         r.set("telemetry:avg_ms_update_cpu", avg_ms_update_cpu)
 
+        print(avg_ms_per_cycle, "ms")
         avg_cycle.reset() ; avg_cpu_update.reset() ; avg_publish.reset()
 
     cycle_counter += 1

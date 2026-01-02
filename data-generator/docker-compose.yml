@@ -28,5 +28,18 @@ services:
       - ./mosquitto/data:/mosquitto/data
       - ./mosquitto/log:/mosquitto/log
 
+  live_monitor:
+    build:
+      context: ./live_monitor
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      REDIS_PORT: ${REDIS_PORT}
+      REDIS_HOST: redis
+    depends_on:
+      - redis
+    
 volumes:
   redis_data:
