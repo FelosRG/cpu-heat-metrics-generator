@@ -25,7 +25,7 @@ class CPU:
     def __init__(self, cpu_config:dict,  dt:float|None=None):
         
         self.cpu_id = int(cpu_config['cpu_id'])
-
+        
         # Time variables
         self.dt = dt
         self.current_timestamp = 0
