@@ -33,7 +33,7 @@ if __name__ == "__main__":
     r.flushdb()
 
     # Default dynamic simulation configuration
-    r.set("simulation:config:sleep_time_per_cycle_ms", 1000)    # Sleep time per cycle (ms)
+    r.set("simulation:config:sleep_time_per_cycle_ms", 500)    # Sleep time per cycle (ms)
     r.set("simulation:config:publish_metrics_every_cycle", 50)  # Publish metrics every N cycles
 
     # Register the cpus

@@ -6,6 +6,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from fastapi.middleware.cors import CORSMiddleware
 from redis import Redis
 
 FILE_DIR = pathlib.Path(__file__).parent.resolve()
@@ -28,19 +29,36 @@ KEYS = [
     "telemetry:avg_ms_publish_to_mosquitto",
     "telemetry:avg_ms_update_cpu",
     "telemetry:avg_publish_rate",
-    "telemetry:timestamp"
+    "telemetry:timestamp",
+    "telemetry:cpu_usage",
+    "telemetry:mem_usage_mb"
 ]
 
 app = FastAPI()
 
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://127.0.0.1:8000", "http://localhost:8000", "http://0.0.0.0:8000"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
 app.mount("/static", StaticFiles(directory=FILE_DIR / "static"))
 templates = Jinja2Templates(directory=str(FILE_DIR / "templates"))
-
 
 @app.get("/")
 def dashboard(request: Request):
     return templates.TemplateResponse("dashboard.html", {"request": request})
 
+@app.post("/api/update_parameters")
+def update_parameters(payload:dict):
+    payload = dict(payload)
+    with r.pipeline() as pipe:
+        for k, v in payload.items():
+            r.set(f'simulation:config:{k}', v)
+        pipe.execute()
+    return {"update": len(payload)}
 
 @app.get("/api/telemetry")
 def telemetry():

@@ -1,72 +1,113 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Telemetry Dashboard</title>
 
-    <!-- Bootstrap CSS -->
-    <link
-      href="/static/bootstrap.min.css"
-      rel="stylesheet"
-    />
-  </head>
-  <body class="bg-light">
-    <div class="container py-4">
-      <h1 class="mb-4">Telemetry</h1>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Telemetry Dashboard</title>
 
-      <div class="row g-3">
-        <div class="col-12 col-md-6 col-lg-3">
-          <div class="card text-center h-100">
-            <div class="card-body">
-              <div class="text-muted small">Cycles / second</div>
-              <div class="fs-3 fw-bold" id="cycles_per_second">—</div>
-            </div>
-          </div>
-        </div>
+  <!-- Bootstrap CSS -->
+  <link href="/static/bootstrap.min.css" rel="stylesheet" />
+</head>
 
-        <div class="col-12 col-md-6 col-lg-3">
-          <div class="card text-center h-100">
-            <div class="card-body">
-              <div class="text-muted small">Avg ms / cycle</div>
-              <div class="fs-3 fw-bold" id="avg_ms_per_cycle">—</div>
-            </div>
-          </div>
-        </div>
+<body class="bg-light">
 
-        <div class="col-12 col-md-6 col-lg-3">
-          <div class="card text-center h-100">
-            <div class="card-body">
-              <div class="text-muted small">Avg ms publish → mosquitto</div>
-              <div class="fs-3 fw-bold" id="avg_ms_publish_to_mosquitto">—</div>
-            </div>
-          </div>
-        </div>
+  <div class="container py-4 col-12 col-md-6 text-center">
+    <h1 class="mb-4">Simulation Parameters</h1>
 
-        <div class="col-12 col-md-6 col-lg-3">
-          <div class="card text-center h-100">
-            <div class="card-body">
-              <div class="text-muted small">Avg ms update CPU</div>
-              <div class="fs-3 fw-bold" id="avg_ms_update_cpu">—</div>
-            </div>
-          </div>
-        </div>
-
-        <div class="col-12 col-md-6 col-lg-3">
-          <div class="card text-center h-100">
-            <div class="card-body">
-              <div class="text-muted small">Avg publish rate</div>
-              <div class="fs-3 fw-bold" id="avg_publish_rate">—</div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="text-muted mt-4" id="updated">
-        Updated: —
-      </div>
+    <!-- Slider: Sleep time per simulation step-->
+    <div class="mb-3">
+      <label for="slider1" class="form-label">
+        Simulation step sleep time (ms): <span id="sleep_time_value">500</span>
+      </label>
+      <input type="range" class="form-range" id="sleep_time_slider" min="0" max="500" value="500">
     </div>
 
-    <script src="/static/dashboard.js" defer></script>
-  </body>
+    <!-- Slider: Pusblish rate to mosquitto -->
+    <div class="mb-3">
+      <label for="slider2" class="form-label">
+        Mosquitto publish interval (steps): <span id="publish_interval">50</span>
+      </label>
+      <input type="range" class="form-range" id="publish_slider" min="0" max="50" value="50">
+    </div>
+
+  </div>
+
+  <div class="container py-4 text-center">
+    <h1 class="mb-4">Simulation Telemetry</h1>
+
+    <div class="row g-3">
+      <div class="col-12 col-md-6 col-lg-3">
+        <div class="card text-center h-100">
+          <div class="card-body">
+            <div class="text-muted small">Cycles / second</div>
+            <div class="fs-3 fw-bold" id="cycles_per_second">—</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-12 col-md-6 col-lg-3">
+        <div class="card text-center h-100">
+          <div class="card-body">
+            <div class="text-muted small">Avg ms / cycle</div>
+            <div class="fs-3 fw-bold" id="avg_ms_per_cycle">—</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-12 col-md-6 col-lg-3">
+        <div class="card text-center h-100">
+          <div class="card-body">
+            <div class="text-muted small">Avg ms publish → mosquitto</div>
+            <div class="fs-3 fw-bold" id="avg_ms_publish_to_mosquitto">—</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-12 col-md-6 col-lg-3">
+        <div class="card text-center h-100">
+          <div class="card-body">
+            <div class="text-muted small">Avg ms update CPU</div>
+            <div class="fs-3 fw-bold" id="avg_ms_update_cpu">—</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-12 col-md-6 col-lg-3">
+        <div class="card text-center h-100">
+          <div class="card-body">
+            <div class="text-muted small">Avg publish rate</div>
+            <div class="fs-3 fw-bold" id="avg_publish_rate">—</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-12 col-md-6 col-lg-3">
+        <div class="card text-center h-100">
+          <div class="card-body">
+            <div class="text-muted small">Worker CPU usage (%)</div>
+            <div class="fs-3 fw-bold" id="cpu_usage">—</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-12 col-md-6 col-lg-3">
+        <div class="card text-center h-100">
+          <div class="card-body">
+            <div class="text-muted small">Worker memory usage (MB)</div>
+            <div class="fs-3 fw-bold" id="mem_usage_mb">—</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="text-muted mt-4" id="updated">
+      Updated: —
+    </div>
+  </div>
+
+  <script src="/static/dashboard.js" defer></script>
+</body>
+
 </html>

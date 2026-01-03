@@ -2,7 +2,9 @@ from cpu import CPU
 
 import os
 import time
+import psutil
 import datetime
+import threading
 import paho.mqtt.client as mqtt
 
 from redis import Redis
@@ -52,20 +54,41 @@ class Counter:
         self.n = 0
         self.to = time.time()
 
+def connect_to_redis() -> Redis:
+    """
+    Establish connection to Redis
+    """
+    r = Redis(
+        host="redis",
+        port=int(os.getenv("REDIS_PORT")),
+        db=0,
+        decode_responses=True,
+        password=os.getenv("REDIS_PASSWORD")
+    )
+    return r
+
+def publish_resource_telemetry():
+    """
+    Publish this script's resource utilization to Redis.
+    """
+    p = psutil.Process()
+    r = connect_to_redis()
+    try:
+        cpu_usage = p.cpu_percent(interval=1.0)
+        mem_usage = float(Path("/sys/fs/cgroup/memory.current").read_text()) / 1024 / 1024
+        r.set("telemetry:cpu_usage", f"{cpu_usage:.2f}")
+        r.set("telemetry:mem_usage_mb", f"{mem_usage:.2f}")
+    finally:
+        r.close()
+
 FILE_DIR = Path(__file__).resolve().parent
 BASE_DIR = FILE_DIR.resolve().parent
 
 # Load environment variables
 load_dotenv(BASE_DIR / ".env")
 
-# Establish connection to Redis
-r = Redis(
-    host="redis",
-    port=int(os.getenv("REDIS_PORT")),
-    db=0,
-    decode_responses=True,
-    password=os.getenv("REDIS_PASSWORD")
-)
+
+r = connect_to_redis()
 
 # Establish connections to Mosquitto
 mosquitto = mqtt.Client(callback_api_version=mqtt.CallbackAPIVersion.VERSION2)
@@ -154,9 +177,15 @@ while True:
         r.set("telemetry:avg_publish_rate", avg_publish_rate)
         r.set("telemetry:timestamp", datetime.datetime.now(ZoneInfo("America/Mexico_City")).strftime('%Y-%m-%d %H:%M:%S'))
 
+        th = threading.Thread(target=publish_resource_telemetry)
+        th.start()
+
         print(avg_ms_per_cycle, "ms", end=' | ') ; print(avg_publish_rate, 'messages/s')
         avg_cycle.reset() ; avg_cpu_update.reset() ; avg_publish.reset() ; publish_counter.reset()
-
+        
+        # Update simulation parameters
+        config_sleep_time_per_cycle = float(r.get("simulation:config:sleep_time_per_cycle_ms"))/1000.0
+        config_publish_metrics_every_cycle = int(r.get("simulation:config:publish_metrics_every_cycle"))
 
     cycle_counter += 1
 
