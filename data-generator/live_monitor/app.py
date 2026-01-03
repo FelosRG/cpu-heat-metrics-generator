@@ -27,6 +27,8 @@ KEYS = [
     "telemetry:avg_ms_per_cycle",
     "telemetry:avg_ms_publish_to_mosquitto",
     "telemetry:avg_ms_update_cpu",
+    "telemetry:avg_publish_rate",
+    "telemetry:timestamp"
 ]
 
 app = FastAPI()

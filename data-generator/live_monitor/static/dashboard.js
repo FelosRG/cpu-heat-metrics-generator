@@ -13,8 +13,10 @@ async function refresh() {
       data.avg_ms_publish_to_mosquitto ?? "—";
     document.getElementById("avg_ms_update_cpu").textContent =
       data.avg_ms_update_cpu ?? "—";
-
-    updatedEl.textContent = "Updated: " + new Date().toLocaleTimeString();
+    document.getElementById("avg_publish_rate").textContent =
+      data.avg_publish_rate ?? "-";
+    
+    updatedEl.textContent = "Updated: " + data.timestamp;
   } catch {
     updatedEl.textContent = "Updated: ERROR (check server/redis)";
   }

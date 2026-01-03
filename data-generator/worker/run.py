@@ -2,10 +2,12 @@ from cpu import CPU
 
 import os
 import time
+import datetime
 import paho.mqtt.client as mqtt
 
 from redis import Redis
 from pathlib import Path
+from zoneinfo import ZoneInfo
 from dotenv import load_dotenv
 from dataclasses import dataclass
 
@@ -22,13 +24,33 @@ class RunningAvg:
         self.n += 1
         self.mean_s += (x_s - self.mean_s) / self.n
     
-    def reset(self):
+    def reset(self) -> None:
         self.n = 0
         self.mean_s = 0.0
 
     @property
     def mean_ms(self) -> float:
         return self.mean_s * 1_000.0
+
+class Counter:
+    """
+    Simple event counter with rate calculation.
+    """
+
+    def __init__(self) -> None: 
+        self.n: int = 0
+        self.to: float = time.time()
+
+    def count(self) -> None:
+        self.n += 1
+    
+    def current_rate(self) -> float:
+        tf = time.time()
+        return self.n / (tf-self.to)
+    
+    def reset(self) -> None:
+        self.n = 0
+        self.to = time.time()
 
 FILE_DIR = Path(__file__).resolve().parent
 BASE_DIR = FILE_DIR.resolve().parent
@@ -82,6 +104,9 @@ avg_cycle =  RunningAvg()
 avg_cpu_update = RunningAvg()
 avg_publish = RunningAvg()
 
+# Counter to measure the output publish rate to mosquitto
+publish_counter = Counter()
+
 # Start the main simulation loop
 cycle_counter = 0
 REPORT_EVERY  = 50
@@ -107,6 +132,7 @@ while True:
                     payload=cpu_telemetry["temperature"],
                     qos=0
                 )
+                publish_counter.count()
                 t_f = time.perf_counter()
                 avg_publish.add(t_f - t_o)
 
@@ -119,14 +145,18 @@ while True:
         avg_ms_per_cycle = round(avg_cycle.mean_ms, 3)
         avg_ms_update_cpu = round(avg_cpu_update.mean_ms, 3)
         avg_ms_push_to_mosquitto = round(avg_publish.mean_ms, 3)
+        avg_publish_rate = round(publish_counter.current_rate(),3)
 
         r.set("telemetry:cycles_per_second", round(1000/avg_cycle.mean_ms, 3))
         r.set("telemetry:avg_ms_per_cycle", avg_ms_per_cycle)
         r.set("telemetry:avg_ms_publish_to_mosquitto", avg_ms_push_to_mosquitto)
         r.set("telemetry:avg_ms_update_cpu", avg_ms_update_cpu)
+        r.set("telemetry:avg_publish_rate", avg_publish_rate)
+        r.set("telemetry:timestamp", datetime.datetime.now(ZoneInfo("America/Mexico_City")).strftime('%Y-%m-%d %H:%M:%S'))
 
-        print(avg_ms_per_cycle, "ms")
-        avg_cycle.reset() ; avg_cpu_update.reset() ; avg_publish.reset()
+        print(avg_ms_per_cycle, "ms", end=' | ') ; print(avg_publish_rate, 'messages/s')
+        avg_cycle.reset() ; avg_cpu_update.reset() ; avg_publish.reset() ; publish_counter.reset()
+
 
     cycle_counter += 1
 
