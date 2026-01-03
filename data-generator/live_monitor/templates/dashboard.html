@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Telemetry Dashboard</title>
+
+    <link rel="stylesheet" href="/static/dashboard.css" />
+  </head>
+  <body>
+    <h1>Telemetry</h1>
+
+    <div class="grid">
+      <div class="card">
+        <div class="label">Cycles / second</div>
+        <div class="value" id="cycles_per_second">—</div>
+      </div>
+
+      <div class="card">
+        <div class="label">Avg ms / cycle</div>
+        <div class="value" id="avg_ms_per_cycle">—</div>
+      </div>
+
+      <div class="card">
+        <div class="label">Avg ms publish → mosquitto</div>
+        <div class="value" id="avg_ms_publish_to_mosquitto">—</div>
+      </div>
+
+      <div class="card">
+        <div class="label">Avg ms update CPU</div>
+        <div class="value" id="avg_ms_update_cpu">—</div>
+      </div>
+    </div>
+
+    <div class="ts" id="updated">Updated: —</div>
+
+    <script src="/static/dashboard.js" defer></script>
+  </body>
+</html>
