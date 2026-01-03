@@ -9,6 +9,8 @@ RANGE_MIN_TASK_CPU_LOAD_PERCENT = (0.04, 0.08)    # Minimum CPU load for a task 
 
 if __name__ == "__main__":
 
+    print('Generating new cpus...')
+
     import os
     import random
     from pathlib import Path
@@ -22,13 +24,17 @@ if __name__ == "__main__":
     load_dotenv(BASE_DIR / ".env")
 
     r = Redis(
-        host="localhost",
+        host=os.getenv("REDIS_HOST","localhost"),
         port=6379, 
         db=0,
         decode_responses=True,
         password=os.getenv("REDIS_PASSWORD")
     )
     r.flushdb()
+
+    # Default dynamic simulation configuration
+    r.set("simulation:config:sleep_time_per_cycle_ms", 1000)    # Sleep time per cycle (ms)
+    r.set("simulation:config:publish_metrics_every_cycle", 50)  # Publish metrics every N cycles
 
     # Register the cpus
     for cpu_id in range(int(os.getenv('NUM_CPUS_TO_SIMULATE'))):
@@ -46,4 +52,6 @@ if __name__ == "__main__":
             }
         )
     r.close()
+
+    print('done!')
 

@@ -2,7 +2,6 @@ from cpu import CPU
 
 import os
 import time
-import numpy as np
 import paho.mqtt.client as mqtt
 
 from redis import Redis
@@ -39,7 +38,7 @@ load_dotenv(BASE_DIR / ".env")
 
 # Establish connection to Redis
 r = Redis(
-    host="localhost",
+    host="redis",
     port=int(os.getenv("REDIS_PORT")),
     db=0,
     decode_responses=True,
@@ -48,13 +47,27 @@ r = Redis(
 
 # Establish connections to Mosquitto
 mosquitto = mqtt.Client(callback_api_version=mqtt.CallbackAPIVersion.VERSION2)
+mosquitto.max_queued_messages_set(2000) # Prevent unbounded message queueing
 mosquitto.username_pw_set(
     os.getenv('MOSQUITTO_USER'),
     os.getenv('MOSQUITTO_PASSWORD')
 )
-mosquitto.connect("localhost", 1883, keepalive=60)
+mosquitto.connect("mosquitto", 1883, keepalive=60)
 mosquitto.loop_start()
 time.sleep(1)
+
+# Wait until generate_cpus.py has been run
+while True:
+    data = r.hgetall(f"cpu:1")
+    if data:
+        time.sleep(1) # Ensures all CPUs have time to be generate
+        break
+    print('CPUs have not been generated. Run generate_cpus.py to continue')
+    time.sleep(2)
+
+# Load simulation configuration from redis
+config_sleep_time_per_cycle = float(r.get("simulation:config:sleep_time_per_cycle_ms"))/1000.0
+config_publish_metrics_every_cycle = int(r.get("simulation:config:publish_metrics_every_cycle"))
 
 # Load CPU simulation configuration
 num_cpus = int(os.getenv("NUM_CPUS_TO_SIMULATE"))
@@ -71,7 +84,7 @@ avg_publish = RunningAvg()
 
 # Start the main simulation loop
 cycle_counter = 0
-REPORT_EVERY  = 50 # cycles
+REPORT_EVERY  = 50
 
 while True:
 
@@ -85,19 +98,22 @@ while True:
         t_f = time.perf_counter()
         avg_cpu_update.add(t_f - t_o)
 
-        t_o = time.perf_counter()
-        cpu_telemetry = cpu.get_telemetry()
-        mosquitto.publish(
-            f"sensor/{cpu_id}/temperature",
-            payload=cpu_telemetry["temperature"],
-            qos=0
-        )
-        t_f = time.perf_counter()
-        avg_publish.add(t_f - t_o)
-        
+        if cycle_counter % config_publish_metrics_every_cycle == 0:
+            cpu_telemetry = cpu.get_telemetry()
+            if mosquitto.is_connected():
+                t_o = time.perf_counter()
+                mosquitto.publish(
+                    f"sensor/{cpu_id}/temperature",
+                    payload=cpu_telemetry["temperature"],
+                    qos=0
+                )
+                t_f = time.perf_counter()
+                avg_publish.add(t_f - t_o)
+
+    time.sleep(config_sleep_time_per_cycle)
     t_cycle_f = time.perf_counter()
     avg_cycle.add(t_cycle_f - t_cycle_o)
-    
+        
     if (cycle_counter >= REPORT_EVERY) and (cycle_counter % REPORT_EVERY) == 0:
 
         avg_ms_per_cycle = round(avg_cycle.mean_ms, 3)

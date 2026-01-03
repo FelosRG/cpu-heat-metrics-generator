@@ -13,7 +13,7 @@ services:
     volumes:
       - redis_data:/data
     ports:
-      - "6379:6379"
+      - "${REDIS_PORT}:${REDIS_PORT}"
     restart: unless-stopped
 
   mosquitto:
@@ -27,7 +27,23 @@ services:
       - ./mosquitto/config:/mosquitto/config
       - ./mosquitto/data:/mosquitto/data
       - ./mosquitto/log:/mosquitto/log
+    depends_on:
+      - redis
 
+  worker:
+      build:
+        context: ./worker
+        dockerfile: Dockerfile
+      environment:
+        REDIS_PASSWORD: ${REDIS_PASSWORD}
+        REDIS_PORT: ${REDIS_PORT}
+        REDIS_HOST: redis
+        NUM_CPUS_TO_SIMULATE: ${NUM_CPUS_TO_SIMULATE}
+        MOSQUITTO_USER: ${MOSQUITTO_USER}
+        MOSQUITTO_PASSWORD: ${MOSQUITTO_PASSWORD}
+      depends_on:
+        - mosquitto
+  
   live_monitor:
     build:
       context: ./live_monitor
@@ -39,7 +55,7 @@ services:
       REDIS_PORT: ${REDIS_PORT}
       REDIS_HOST: redis
     depends_on:
-      - redis
+      - worker
     
 volumes:
   redis_data:
