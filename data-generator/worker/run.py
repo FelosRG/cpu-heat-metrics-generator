@@ -1,6 +1,7 @@
 from cpu import CPU
 
 import os
+import sys
 import time
 import psutil
 import datetime
@@ -111,8 +112,14 @@ while True:
     time.sleep(2)
 
 # Load simulation configuration from redis
-config_sleep_time_per_cycle = float(r.get("simulation:config:sleep_time_per_cycle_ms"))/1000.0
-config_publish_metrics_every_cycle = int(r.get("simulation:config:publish_metrics_every_cycle"))
+try:
+    config_sleep_time_per_step = float(r.get("simulation:config:sleep_time_per_step_ms"))/1000.0
+    config_publish_metrics_every_step = int(r.get("simulation:config:publish_metrics_every_step"))
+except TypeError as error:
+    print("Error: An issue with the dynamic parameters has occurred. Check the code or restart the configuration parameters.")
+    print(error)
+    while True: time.sleep(5)
+
 
 # Load CPU simulation configuration
 num_cpus = int(os.getenv("NUM_CPUS_TO_SIMULATE"))
@@ -123,7 +130,7 @@ for cpu_id in range(num_cpus):
 num_cpus = len(cpu_pool) 
 
 # Running averages for timing telemetry
-avg_cycle =  RunningAvg()
+avg_step =  RunningAvg()
 avg_cpu_update = RunningAvg()
 avg_publish = RunningAvg()
 
@@ -131,12 +138,12 @@ avg_publish = RunningAvg()
 publish_counter = Counter()
 
 # Start the main simulation loop
-cycle_counter = 0
+step_counter = 0
 REPORT_EVERY  = 50
 
 while True:
 
-    t_cycle_o = time.perf_counter()
+    t_step_o = time.perf_counter()
     
     for cpu in cpu_pool:
         cpu_id = cpu.cpu_id
@@ -146,7 +153,7 @@ while True:
         t_f = time.perf_counter()
         avg_cpu_update.add(t_f - t_o)
 
-        if cycle_counter % config_publish_metrics_every_cycle == 0:
+        if step_counter % config_publish_metrics_every_step == 0:
             cpu_telemetry = cpu.get_telemetry()
             if mosquitto.is_connected():
                 t_o = time.perf_counter()
@@ -159,19 +166,19 @@ while True:
                 t_f = time.perf_counter()
                 avg_publish.add(t_f - t_o)
 
-    time.sleep(config_sleep_time_per_cycle)
-    t_cycle_f = time.perf_counter()
-    avg_cycle.add(t_cycle_f - t_cycle_o)
+    time.sleep(config_sleep_time_per_step)
+    t_step_f = time.perf_counter()
+    avg_step.add(t_step_f - t_step_o)
         
-    if (cycle_counter >= REPORT_EVERY) and (cycle_counter % REPORT_EVERY) == 0:
+    if (step_counter >= REPORT_EVERY) and (step_counter % REPORT_EVERY) == 0:
 
-        avg_ms_per_cycle = round(avg_cycle.mean_ms, 3)
+        avg_ms_per_step = round(avg_step.mean_ms, 3)
         avg_ms_update_cpu = round(avg_cpu_update.mean_ms, 3)
         avg_ms_push_to_mosquitto = round(avg_publish.mean_ms, 3)
         avg_publish_rate = round(publish_counter.current_rate(),3)
 
-        r.set("telemetry:cycles_per_second", round(1000/avg_cycle.mean_ms, 3))
-        r.set("telemetry:avg_ms_per_cycle", avg_ms_per_cycle)
+        r.set("telemetry:steps_per_second", round(1000/avg_step.mean_ms, 3))
+        r.set("telemetry:avg_ms_per_step", avg_ms_per_step)
         r.set("telemetry:avg_ms_publish_to_mosquitto", avg_ms_push_to_mosquitto)
         r.set("telemetry:avg_ms_update_cpu", avg_ms_update_cpu)
         r.set("telemetry:avg_publish_rate", avg_publish_rate)
@@ -180,13 +187,13 @@ while True:
         th = threading.Thread(target=publish_resource_telemetry)
         th.start()
 
-        print(avg_ms_per_cycle, "ms", end=' | ') ; print(avg_publish_rate, 'messages/s')
-        avg_cycle.reset() ; avg_cpu_update.reset() ; avg_publish.reset() ; publish_counter.reset()
+        print(avg_ms_per_step, "ms", end=' | ') ; print(avg_publish_rate, 'messages/s')
+        avg_step.reset() ; avg_cpu_update.reset() ; avg_publish.reset() ; publish_counter.reset()
         
         # Update simulation parameters
-        config_sleep_time_per_cycle = float(r.get("simulation:config:sleep_time_per_cycle_ms"))/1000.0
-        config_publish_metrics_every_cycle = int(r.get("simulation:config:publish_metrics_every_cycle"))
+        config_sleep_time_per_step = float(r.get("simulation:config:sleep_time_per_step_ms"))/1000.0
+        config_publish_metrics_every_step = int(r.get("simulation:config:publish_metrics_every_step"))
 
-    cycle_counter += 1
+    step_counter += 1
 
 

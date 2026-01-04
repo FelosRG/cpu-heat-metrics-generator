@@ -13,10 +13,10 @@ async function refresh() {
     const res = await fetch("/api/telemetry", { cache: "no-store" });
     const data = await res.json();
 
-    document.getElementById("cycles_per_second").textContent =
-      data.cycles_per_second ?? "—";
-    document.getElementById("avg_ms_per_cycle").textContent =
-      data.avg_ms_per_cycle ?? "—";
+    document.getElementById("steps_per_second").textContent =
+      data.steps_per_second ?? "—";
+    document.getElementById("avg_ms_per_step").textContent =
+      data.avg_ms_per_step ?? "—";
     document.getElementById("avg_ms_publish_to_mosquitto").textContent =
       data.avg_ms_publish_to_mosquitto ?? "—";
     document.getElementById("avg_ms_update_cpu").textContent =
@@ -36,8 +36,8 @@ async function refresh() {
 
 function getCurrentSliderValues() {
   return {
-    sleep_time_per_cycle_ms: Number(slider_sleep_time.value),
-    publish_metrics_every_cycle: Number(slider_publish_interval.value),
+    sleep_time_per_step_ms: Number(slider_sleep_time.value),
+    publish_metrics_every_step: Number(slider_publish_interval.value),
   }
 };
 

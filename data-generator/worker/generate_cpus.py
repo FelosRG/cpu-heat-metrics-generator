@@ -33,8 +33,8 @@ if __name__ == "__main__":
     r.flushdb()
 
     # Default dynamic simulation configuration
-    r.set("simulation:config:sleep_time_per_cycle_ms", 500)    # Sleep time per cycle (ms)
-    r.set("simulation:config:publish_metrics_every_cycle", 50)  # Publish metrics every N cycles
+    r.set("simulation:config:sleep_time_per_step_ms", 500)    # Sleep time per step (ms)
+    r.set("simulation:config:publish_metrics_every_step", 50)  # Publish metrics every N steps
 
     # Register the cpus
     for cpu_id in range(int(os.getenv('NUM_CPUS_TO_SIMULATE'))):
