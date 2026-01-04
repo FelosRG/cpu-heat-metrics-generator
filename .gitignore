@@ -5,6 +5,6 @@ test.ipynb
 .DS_Store
 __pycache__/
 .env
-/data-generator/mosquitto/log/
-/data-generator/mosquitto/data/
-/data-generator/mosquitto/config/passwords
+mosquitto/log/
+mosquitto/data/
+mosquitto/config/passwords
