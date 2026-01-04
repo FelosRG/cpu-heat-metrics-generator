@@ -1,4 +1,4 @@
-const API_URL = "http://localhost:8000/api";
+const API_URL = "/api";
 
 const slider_sleep_time = document.getElementById("sleep_time_slider");
 const slider_publish_interval = document.getElementById("publish_slider");

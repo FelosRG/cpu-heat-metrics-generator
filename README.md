@@ -85,14 +85,19 @@ MOSQUITTO_PASSWORD = xxxx
 Run docker compose to build and run all containers
 
 ```bash
-docker compose up --build
+sudo docker compose up --build
 ```
 
 Once the Mosquitto container is running set up a user and password with these commands
 
 ```bash
-docker compose exec mosquitto sh
-mosquitto_passwd -c /mosquitto/config/passwords myuser
+mkdir -p mosquitto/config
+
+sudo chown $USER:$USER mosquitto/config/mosquitto.conf
+
+sudo docker run --rm -it -v "$PWD/mosquitto/config:/mosquitto/config" eclipse-mosquitto:2 \
+  mosquitto_passwd -c /mosquitto/config/passwords youruser
+
 # enter password, then:
 exit
 ```
@@ -105,7 +110,7 @@ You can check if everything okey by running data-generator/mosquitto/mosquitto_t
 At this point, you only need to generate the CPUs for the simulation by running `generate_cpus.py` inside the worker container.
 
 ```bash
-docker compose exec worker-1 sh
+sudo docker compose exec worker sh
 python generate_cpus.py
 exit
 ```
